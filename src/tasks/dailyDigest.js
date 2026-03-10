@@ -18,9 +18,8 @@ const state = new StateManager('./data/state.json');
  * @returns {Object} Object with name and value for embed field
  */
 function formatPostField(post) {
-  const tagString = post.tags.map(tag => `#${tag}`).join(' ');
   const fieldName = `📌 ${post.title}`;
-  const fieldValue = `[Open Post](${post.url})\n${tagString}`;
+  const fieldValue = `[Open Post](${post.url})`;
   
   return { name: fieldName, value: fieldValue, inline: false };
 }
@@ -59,8 +58,8 @@ async function sendRoleDigest(client, roleId, posts, guild) {
     const embed = new EmbedBuilder()
       .setColor('#5865F2') // Discord blue
       .setTitle(`📬 Daily Digest for @${role.name}`)
-      .setDescription(`Found ${posts.length} new post(s) with your tags`)
-      .setFooter({ text: 'Posted at ' + new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }) + ' EST' })
+      .setDescription(`These new projects are available: (${posts.length} new)`)
+      .setFooter({ text: 'Posted at ' + new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' }) + ' CET' })
       .setTimestamp();
 
     // Add each post as a field
@@ -133,25 +132,27 @@ async function compileDigest(client, config) {
           continue;
         }
 
-        // Extract tags from post content
-        const content = starterMessage.content || '';
-        const tags = TagParser.extractMappedTags(content, config.tagMappings);
+        // Extract forum tags applied to this thread
+        const appliedTagIds = TagParser.extractMappedTags(thread, config.tagMappings);
 
-        if (tags.length === 0) {
-          Logger.info(`No mapped tags found in post: ${thread.name}`);
+        if (appliedTagIds.length === 0) {
+          Logger.info(`No mapped forum tags found in post: ${thread.name}`);
           state.addProcessedPost(thread.id);
           continue;
         }
 
         // Get all roles for this post's tags
-        const roleIds = TagParser.getRoleIdsForTags(tags, config.tagMappings);
+        const roleIds = TagParser.getRoleIdsForTags(appliedTagIds, config.tagMappings);
+
+        // Get tag names for logging
+        const tagNames = appliedTagIds.map(tagId => TagParser.getTagName(forum, tagId));
 
         // Add post to digest for each relevant role
         const postData = {
           threadId: thread.id,
           title: thread.name,
           url: `https://discord.com/channels/${thread.guildId}/${thread.id}`,
-          tags: tags,
+          tags: tagNames,
           authorId: starterMessage.author.id,
           authorName: starterMessage.author.username,
           createdAt: thread.createdAt
@@ -159,7 +160,7 @@ async function compileDigest(client, config) {
 
         for (const roleId of roleIds) {
           digestByRole[roleId].push(postData);
-          Logger.info(`Added post "${thread.name}" to digest for role ${roleId} (tags: ${tags.join(', ')})`);
+          Logger.info(`Added post "${thread.name}" to digest for role ${roleId} (tags: ${tagNames.join(', ')})`);
         }
 
         // Mark as processed

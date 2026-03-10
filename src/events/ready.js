@@ -53,6 +53,16 @@ module.exports = {
       }
       Logger.info(`✓ Forum channel found: #${forumChannel.name}`);
 
+      // Log available forum tags with their IDs
+      Logger.info('Available forum tags for mapping:');
+      if (forumChannel.availableTags && forumChannel.availableTags.length > 0) {
+        for (const tag of forumChannel.availableTags) {
+          Logger.info(`  - "${tag.name}": "${tag.id}"`);
+        }
+      } else {
+        Logger.warn('No tags found in forum channel');
+      }
+
       // Validate digest channel
       const digestChannel = await client.channels.fetch(process.env.DIGEST_CHANNEL_ID);
       if (!digestChannel.isTextBased()) {

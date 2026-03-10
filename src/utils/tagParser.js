@@ -1,61 +1,66 @@
 /**
- * Utility to extract hashtags from message content
+ * Utility to extract forum tags from Discord threads
  * and filter them by configured tag mappings
  */
 
 class TagParser {
   /**
-   * Extract hashtags from content
-   * @param {string} content - The message content to parse
-   * @returns {string[]} Array of tag names (lowercase, without # symbol, deduplicated)
+   * Extract forum tag IDs from a thread
+   * @param {ThreadChannel} thread - The forum thread/post
+   * @returns {string[]} Array of forum tag IDs applied to the thread
    */
-  static extractTags(content) {
-    if (!content || typeof content !== 'string') {
+  static extractForumTags(thread) {
+    if (!thread || !thread.appliedTags) {
       return [];
     }
 
-    // Match hashtags: # followed by one or more word characters
-    const hashtagRegex = /#(\w+)/g;
-    const matches = content.matchAll(hashtagRegex);
-    
-    // Extract tag names and normalize (lowercase, deduplicate)
-    const tags = new Set();
-    for (const match of matches) {
-      tags.add(match[1].toLowerCase());
-    }
-
-    return Array.from(tags);
+    return thread.appliedTags;
   }
 
   /**
-   * Extract and filter tags by config mappings
-   * @param {string} content - The message content to parse
-   * @param {Object} tagMappings - Config object with tag to role mappings
-   * @returns {string[]} Array of valid mapped tag names
+   * Extract forum tags that have role mappings
+   * @param {ThreadChannel} thread - The forum thread/post
+   * @param {Object} tagMappings - Config object with tag ID to role mappings
+   * @returns {string[]} Array of forum tag IDs that have role mappings
    */
-  static extractMappedTags(content, tagMappings) {
-    const allTags = this.extractTags(content);
+  static extractMappedTags(thread, tagMappings) {
+    const allTags = this.extractForumTags(thread);
     
     // Filter to only tags that have mappings
-    return allTags.filter(tag => tag in tagMappings);
+    return allTags.filter(tagId => tagId in tagMappings);
   }
 
   /**
-   * Get all roles for a set of tags
-   * @param {string[]} tags - Array of tag names
-   * @param {Object} tagMappings - Config object with tag to role mappings
+   * Get all roles for a set of forum tag IDs
+   * @param {string[]} tagIds - Array of forum tag IDs
+   * @param {Object} tagMappings - Config object with tag ID to role mappings
    * @returns {Set<string>} Set of unique role IDs
    */
-  static getRoleIdsForTags(tags, tagMappings) {
+  static getRoleIdsForTags(tagIds, tagMappings) {
     const roleIds = new Set();
     
-    for (const tag of tags) {
-      if (tag in tagMappings) {
-        roleIds.add(tagMappings[tag]);
+    for (const tagId of tagIds) {
+      if (tagId in tagMappings) {
+        roleIds.add(tagMappings[tagId]);
       }
     }
 
     return roleIds;
+  }
+
+  /**
+   * Get tag name from forum channel
+   * @param {ForumChannel} forum - The forum channel
+   * @param {string} tagId - The tag ID
+   * @returns {string} The tag name, or the ID if not found
+   */
+  static getTagName(forum, tagId) {
+    if (!forum || !forum.availableTags) {
+      return tagId;
+    }
+
+    const tag = forum.availableTags.find(t => t.id === tagId);
+    return tag ? tag.name : tagId;
   }
 }
 

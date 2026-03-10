@@ -1,9 +1,9 @@
 {
   "tagMappings": {
-    "Singers needed": "1475927492266299446",
-    "Mixer needed": "1475927882437230703",
-    "Scripter needed": "1475927994831864129"
+    "1476659840561451170": "1475927492266299446",
+    "1476659871037259837": "1475927882437230703",
+    "1476659905191739574": "1475927994831864129"
   },
-  "digestTimeZone": "America/New_York",
+  "digestTimeZone": "Europe/Berlin",
   "digestTime": "0 12 * * *"
 }
